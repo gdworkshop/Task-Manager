@@ -106,7 +106,6 @@
     <select id="priority" aria-label="Priority">
       <option value="high">High</option><option value="medium" selected>Medium</option><option value="low">Low</option>
     </select>
-    <input class="wide" type="text" id="notes" placeholder="Comment (optional)" aria-label="Comment">
     <p class="hint" id="hint" hidden>Add at least one person and one category under Manage lists first.</p>
     <button class="wide" id="addBtn" type="submit">Add task</button>
   </form>
@@ -206,18 +205,17 @@ function editRow(t) {
       <input class="wide e-title" type="text" value="${esc(t.title)}" aria-label="Task title" required>
       <input class="e-due" type="date" value="${esc(t.due_date)}" aria-label="Due date">
       <select class="e-pri" aria-label="Priority">${priorityOptions(t.priority)}</select>
-      <input class="wide e-notes" type="text" value="${esc(t.notes)}" placeholder="Comment (required)" aria-label="Comment" required>
+      <input class="wide e-notes" type="text" value="${esc(t.notes)}" placeholder="Comment (optional)" aria-label="Comment">
       <div class="row wide"><button type="submit">Save</button><button type="button" class="ghost cancel">Cancel</button></div>
     </form>`;
   const f = li.querySelector("form");
   f.onsubmit = async (e) => {
     e.preventDefault();
     const title = f.querySelector(".e-title").value.trim();
-    const notes = f.querySelector(".e-notes").value.trim();
-    if (!title || !notes) return;
+    if (!title) return;
     await api(`/api/tasks/${t.id}`, { method: "PATCH", body: JSON.stringify({
       title, due_date: f.querySelector(".e-due").value || null,
-      priority: f.querySelector(".e-pri").value, notes }) });
+      priority: f.querySelector(".e-pri").value, notes: f.querySelector(".e-notes").value }) });
     editingId = null; load();
   };
   li.querySelector(".cancel").onclick = () => { editingId = null; render(); };
@@ -274,8 +272,8 @@ $("addForm").onsubmit = async (e) => {
   e.preventDefault();
   await api("/api/tasks", { method: "POST", body: JSON.stringify({
     title: $("title").value, category: $("category").value, assignee: $("assignee").value,
-    priority: $("priority").value, due_date: $("due").value || null, notes: $("notes").value }) });
-  $("title").value = ""; $("due").value = ""; $("notes").value = ""; load();
+    priority: $("priority").value, due_date: $("due").value || null }) });
+  $("title").value = ""; $("due").value = ""; load();
 };
 
 document.querySelectorAll("form.listadd").forEach((f) => {

@@ -94,11 +94,12 @@ app.get("/api/tasks", wrap(async (_req, res) => {
 }));
 
 app.post("/api/tasks", wrap(async (req, res) => {
-  const { title, priority = "medium", due_date = null, notes = "" } = req.body;
+  const { title, priority = "medium", due_date = null } = req.body;
   const assignee = (req.body.assignee || "").trim();
   const category = (req.body.category || "").trim();
+  const notes = (req.body.notes || "").trim();
   if (!title || !title.trim()) return res.status(400).json({ error: "Title is required" });
-  if (!assignee || !category) return res.status(400).json({ error: "Responsible person and category are required" });
+  if (!assignee || !category || !notes) return res.status(400).json({ error: "Responsible person, category and comment are required" });
   if (!(await inList("people", assignee)) || !(await inList("categories", category))) {
     return res.status(400).json({ error: "Choose the responsible person and category from the lists" });
   }
@@ -114,6 +115,7 @@ app.patch("/api/tasks/:id", wrap(async (req, res) => {
   const { title, status, priority, due_date, notes, assignee, category } = req.body;
   if (status && !STATUSES.includes(status)) return res.status(400).json({ error: "Invalid status" });
   if (priority && !PRIORITIES.includes(priority)) return res.status(400).json({ error: "Invalid priority" });
+  if (notes !== undefined && !String(notes).trim()) return res.status(400).json({ error: "Comment is required" });
   if (assignee !== undefined && !(await inList("people", String(assignee).trim()))) {
     return res.status(400).json({ error: "Choose the responsible person from the list" });
   }
@@ -148,7 +150,7 @@ app.delete("/api/tasks/:id", wrap(async (req, res) => {
 app.get("/api/export.csv", wrap(async (_req, res) => {
   const { rows } = await pool.query(`SELECT ${COLS} FROM tasks ORDER BY id`);
   const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const head = "id,title,category,responsible,status,priority,due_date,notes";
+  const head = "id,title,category,responsible,status,priority,due_date,comment";
   const body = rows.map((r) =>
     [r.id, r.title, r.category, r.assignee, r.status, r.priority, r.due_date, r.notes].map(esc).join(","));
   res.setHeader("Content-Type", "text/csv; charset=utf-8");

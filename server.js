@@ -97,7 +97,7 @@ app.post("/api/tasks", wrap(async (req, res) => {
   const { title, priority = "medium", due_date = null } = req.body;
   const assignee = (req.body.assignee || "").trim();
   const category = (req.body.category || "").trim();
-  const notes = (req.body.notes || "").trim(); // optional when adding
+  const notes = (req.body.notes || "").trim(); // comment: never mandatory
   if (!title || !title.trim()) return res.status(400).json({ error: "Title is required" });
   if (!assignee || !category) return res.status(400).json({ error: "Responsible person and category are required" });
   if (!(await inList("people", assignee)) || !(await inList("categories", category))) {
@@ -115,8 +115,6 @@ app.patch("/api/tasks/:id", wrap(async (req, res) => {
   const { title, status, priority, due_date, notes, assignee, category } = req.body;
   if (status && !STATUSES.includes(status)) return res.status(400).json({ error: "Invalid status" });
   if (priority && !PRIORITIES.includes(priority)) return res.status(400).json({ error: "Invalid priority" });
-  // comment is required whenever a task is edited
-  if (notes !== undefined && !String(notes).trim()) return res.status(400).json({ error: "Comment is required" });
   if (assignee !== undefined && !(await inList("people", String(assignee).trim()))) {
     return res.status(400).json({ error: "Choose the responsible person from the list" });
   }
@@ -135,7 +133,8 @@ app.patch("/api/tasks/:id", wrap(async (req, res) => {
      WHERE id = $1
      RETURNING ${COLS}`,
     [req.params.id, title ?? null, status ?? null, priority ?? null,
-     "due_date" in req.body, due_date || null, notes ?? null,
+     "due_date" in req.body, due_date || null,
+     notes === undefined ? null : String(notes).trim(),
      assignee === undefined ? null : String(assignee).trim(),
      category === undefined ? null : String(category).trim()]);
   if (!rows.length) return res.status(404).json({ error: "Task not found" });
